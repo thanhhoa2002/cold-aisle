@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cold Aisle — Data Center Sim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<header id="top">
+  <h1>Cold <b>Aisle</b></h1>
+  <div class="st"><small>Tiền mặt</small><span class="num" id="sMoney">$0</span></div>
+  <div class="st"><small>Lãi / giờ</small><span class="num" id="sNet">$0</span></div>
+  <div class="st"><small>Uy tín</small><span class="num" id="sRep">0</span><div class="bar"><i id="bRep"></i></div></div>
+  <div class="st"><small>Tier</small><span class="num" id="sTier">I</span></div>
+  <div class="st"><small>PUE</small><span class="num" id="sPue">–</span></div>
+  <div class="st"><small>Tải IT / toàn trạm</small><span class="num" id="sPw">0</span><div class="bar"><i id="bPw"></i></div></div>
+  <div class="st"><small>Nhiệt / công suất lạnh</small><span class="num" id="sCool">0</span><div class="bar"><i id="bCool"></i></div></div>
+  <div class="st"><small>Gió vào nóng nhất</small><span class="num" id="sInlet">–</span></div>
+  <div class="st"><small id="sDate">Ngày 1</small><span class="num" id="sTime">08:00</span></div>
+  <div class="ctl" id="speed">
+    <button data-sp="0" title="Space">Dừng</button><button data-sp="1">1×</button><button data-sp="2">2×</button><button data-sp="4">4×</button><button data-sp="8">8×</button>
+  </div>
+  <div class="ctl snd"><button id="hbBtn" title="Phím ?">Cẩm nang</button><button id="sndBtn" title="Phím M">Âm thanh: bật</button><input type="range" id="sndVol" min="0" max="1" step="0.05" aria-label="Âm lượng"></div>
+</header>
+<div id="alerts"></div>
+<main>
+  <aside id="pal"></aside>
+  <section id="stage">
+    <div class="viewbar">
+      <div class="seg" id="modes">
+        <button data-mode="normal">Thường</button><button data-mode="heat">Nhiệt</button><button data-mode="flow">Luồng gió</button><button data-mode="power">Điện</button><button data-mode="net">Mạng</button>
+      </div>
+      <div class="seg"><button id="v3btn">3D</button><button id="v2btn">Mặt bằng 2D</button></div>
+      <span class="hint" id="dirHint"></span>
+    </div>
+    <div id="view">
+      <div id="v3"></div>
+      <canvas id="cv"></canvas>
+      <div id="loading">Đang tải khung 3D…</div>
+    </div>
+    <div id="hoverInfo">Di chuột lên sàn để xem nhiệt độ từng ô.</div>
+  </section>
+  <aside id="side">
+    <nav class="tabs" id="tabs">
+      <button data-tab="sel">Chi tiết</button><button data-tab="srv">Server</button><button data-tab="cus">Khách hàng</button><button data-tab="fac">Hạ tầng</button><button data-tab="rep">Báo cáo</button>
+    </nav>
+    <div id="panel"></div>
+  </aside>
+</main>
+<section id="logwrap"><h3>Nhật ký vận hành</h3><div id="log"></div></section>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/render2d.js"></script>
+<script src="js/render3d.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/tutorial.js"></script>
+</body></html>
