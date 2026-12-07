@@ -203,10 +203,11 @@ async function init3d(host) {
     // con trỏ & ô chọn
     const h = V.hov; ghost.visible = cone.visible = false;
     if (h && h.x >= 0 && h.y >= 0 && h.x < W && h.y < H) {
-      const b = B[V.tool], hh = b ? (b.solid ? RH : b.ceil ? 0.1 : 0.12) : 0.1; ghost.visible = true; ghost.scale.y = hh;
-      ghost.position.set(h.x + 0.5, b && b.ceil ? (V.tool == 'roof' ? RH + 0.06 : 3.9) : hh / 2, h.y + 0.5);
-      const ok = b ? inU(h.x, h.y) && S.money >= b.$ && S.rep >= (b.rep || 0) : V.tool != 'sell'; ghostMat.color.setHex(ok ? 0x5fc8ff : 0xff4a3a);
-      if (b && b.dir) { cone.visible = true; const [dx, dz] = DV[V.dir]; cone.position.set(h.x + 0.5 + dx * 0.75, 0.5, h.y + 0.5 + dz * 0.75); cone.rotation.set(dz * Math.PI / 2, 0, -dx * Math.PI / 2); }
+      const mv = V.tool == 'move' && V.carry, gk = V.tool == 'move' ? (mv ? V.carry.key : null) : V.tool, gd = mv && V.carry.dir != null ? V.carry.dir : V.dir;
+      const b = B[gk], hh = b ? (b.solid ? RH : b.ceil ? 0.1 : 0.12) : 0.1; ghost.visible = true; ghost.scale.y = hh;
+      ghost.position.set(h.x + 0.5, b && b.ceil ? (gk == 'roof' ? RH + 0.06 : 3.9) : hh / 2, h.y + 0.5);
+      const ok = b ? inU(h.x, h.y) && (mv || (S.money >= b.$ && S.rep >= (b.rep || 0))) : V.tool != 'sell'; ghostMat.color.setHex(mv ? 0xffcf5a : ok ? 0x5fc8ff : 0xff4a3a);
+      if (b && b.dir) { cone.visible = true; const [dx, dz] = DV[gd]; cone.position.set(h.x + 0.5 + dx * 0.75, 0.5, h.y + 0.5 + dz * 0.75); cone.rotation.set(dz * Math.PI / 2, 0, -dx * Math.PI / 2); }
     }
     hint.visible = hintRing.visible = V.hint >= 0; if (V.hint >= 0) { const b = Math.sin(t / 200); hint.position.set(tx(V.hint) + 0.5, RH + 1.1 + b * 0.25, ty(V.hint) + 0.5); hintRing.position.set(tx(V.hint) + 0.5, 0.08, ty(V.hint) + 0.5); hintRing.material.opacity = 0.6 + 0.4 * b; }
     selBox.visible = V.sel >= 0; if (V.sel >= 0) selBox.position.set(tx(V.sel) + 0.5, (RH + 0.1) / 2, ty(V.sel) + 0.5);

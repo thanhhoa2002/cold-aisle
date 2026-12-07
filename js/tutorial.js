@@ -122,12 +122,14 @@ function icon(k) {
   else if (k == 'grate') { g.fillStyle = '#3d6680'; for (let a = 0; a < 6; a++) g.fillRect(5, 5 + a * 4.5, TS - 10, 2); }
   else if (k == 'ret') { g.strokeStyle = '#ffb02e'; g.setLineDash([3, 3]); g.lineWidth = 1.5; g.strokeRect(4, 4, TS - 8, TS - 8); g.fillStyle = 'rgba(255,176,46,.6)'; for (let a = 0; a < 3; a++) g.fillRect(8, 10 + a * 6, TS - 16, 2); }
   else if (k == 'roof') { g.fillStyle = 'rgba(220,235,255,.18)'; g.fillRect(0, 0, TS, TS); g.strokeStyle = 'rgba(220,235,255,.5)'; for (let a = -TS; a < TS; a += 7) { g.beginPath(); g.moveTo(Math.max(0, a), Math.max(0, -a)); g.lineTo(Math.min(TS, a + TS), Math.min(TS, TS - a)); g.stroke(); } }
+  else if (k == 'move') { g.strokeStyle = '#ffcf5a'; g.fillStyle = '#ffcf5a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(17, 7); g.lineTo(17, 27); g.moveTo(7, 17); g.lineTo(27, 17); g.stroke(); for (const [x, y, a] of [[17, 4, 0], [30, 17, 1], [17, 30, 2], [4, 17, 3]]) { g.save(); g.translate(x, y); g.rotate(a * Math.PI / 2); g.beginPath(); g.moveTo(0, 0); g.lineTo(-4, 5); g.lineTo(4, 5); g.fill(); g.restore(); } }
   else if (k == 'inspect') { g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(5, 5, TS - 10, TS - 10); }
   else if (k == 'sell') { g.strokeStyle = '#ff4a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(9, 9); g.lineTo(TS - 9, TS - 9); g.moveTo(TS - 9, 9); g.lineTo(9, TS - 9); g.stroke(); }
   else drawObj(g, { k, dir: 2, srv: Array.from({ length: 8 }, () => ({ on: true })), pdu: 'p5', tor: 't10', core: 1, inlet: 22, on: false }, 0, 0, 0, false);
   return c.toDataURL();
 }
 const TIPS = {
+  move: 'Bấm vật muốn dời để nhấc lên (ô cũ có viền vàng), rồi bấm ô mới để đặt. Đang cầm thì nhấn R để xoay, Esc để huỷ. Miễn phí; rack giữ nguyên server, PDU, switch và khách colo. Dời được cả tấm sàn, mái che, cửa hồi trần. Hoặc chọn thiết bị rồi bấm nút Di chuyển ở tab Chi tiết.',
   inspect: 'Bấm vào bất kỳ ô nào — rack, máy lạnh, sàn — để xem số liệu và các nút thao tác ở tab Chi tiết. Phím Esc quay về công cụ này.',
   sell: 'Kéo chuột để bán nhiều ô. Hoàn 50% (server 40%). Gỡ theo thứ tự: thiết bị → mái/cửa hồi → tấm sàn. Rack đang cho thuê colo phải thu hồi trước.',
   rack: 'Nhấn R để xoay trước khi đặt. Hai dãy quay mặt vào nhau tạo lối lạnh. Rack mới trống: chọn nó để lắp PDU, switch ToR, server và tấm che.',
@@ -143,7 +145,7 @@ const TIPS = {
   wall: 'Chia khu vực, chặn khí nóng đi tắt sang khu khác.',
 };
 const HB = {
-  tools: () => `<h2>Công cụ xây dựng</h2><div class="hbgrid">${['inspect', 'sell', ...Object.keys(B)].map(k => { const b = B[k]; return `<div class="hbitem"><img src="${icon(k)}" alt="" width="52" height="52"><div><h3>${b ? b.n : k == 'inspect' ? 'Chọn / xem' : 'Bán / tháo'} ${b ? `<span class="good">${fmt(b.$)}</span>` : ''}${b && b.rep ? ` <span class="mu">· uy tín ${b.rep}</span>` : ''}</h3>${b && b.d ? `<p>${b.d}.</p>` : ''}<p class="mu">${TIPS[k]}</p></div></div>`; }).join('')}</div>`,
+  tools: () => `<h2>Công cụ xây dựng</h2><div class="hbgrid">${['inspect', 'move', 'sell', ...Object.keys(B)].map(k => { const b = B[k]; return `<div class="hbitem"><img src="${icon(k)}" alt="" width="52" height="52"><div><h3>${b ? b.n : k == 'inspect' ? 'Chọn / xem' : k == 'move' ? 'Di chuyển' : 'Bán / tháo'} ${b ? `<span class="good">${fmt(b.$)}</span>` : ''}${b && b.rep ? ` <span class="mu">· uy tín ${b.rep}</span>` : ''}</h3>${b && b.d ? `<p>${b.d}.</p>` : ''}<p class="mu">${TIPS[k]}</p></div></div>`; }).join('')}</div>`,
   rack: () => `<h2>Bên trong tủ rack</h2>
     <h3>PDU — ổ điện của rack</h3><p>Giới hạn công suất cả rack: ${Object.values(PDU).map(p => p.n).join(', ')}. Vượt giới hạn là nhảy cầu dao, cả rack tắt cho tới khi bạn bấm "Bật lại cầu dao". Hãy so <b>công suất đỉnh</b> với PDU trước khi lắp thêm máy.</p>
     <h3>Switch ToR</h3><p>Chiếm 1U ở đỉnh rack. Không có hoặc hỏng thì cả rack mất mạng. Uplink giới hạn băng thông của rack (160 hoặc 800 Gbps).</p>
@@ -152,7 +154,7 @@ const HB = {
     <h3>Colocation</h3><p>Khách thuê nguyên rack trống và tự lắp máy. Bạn chỉ lo điện, mát (gió vào ≤ 27°C). Giao rack ở tab Chi tiết của một rack trống.</p>`,
   view: () => `<h2>Chế độ xem & phím tắt</h2>
     <table class="hbt"><tr><td>Chuột trái</td><td>Đặt / chọn / bán (kéo để đặt nhiều ô)</td></tr><tr><td>Chuột phải kéo</td><td>Xoay camera 3D</td></tr><tr><td>Cuộn chuột</td><td>Phóng to / thu nhỏ</td></tr><tr><td>Chuột giữa, phím mũi tên</td><td>Di chuyển camera</td></tr>
-    <tr><td>R</td><td>Xoay hướng thiết bị sắp đặt (hoặc thiết bị đang chọn)</td></tr><tr><td>1 – 5</td><td>Lớp xem: Thường, Nhiệt, Luồng gió, Điện, Mạng</td></tr><tr><td>V</td><td>Đổi 3D ↔ mặt bằng 2D</td></tr>
+    <tr><td>R</td><td>Xoay hướng thiết bị sắp đặt, đang cầm, hoặc đang chọn</td></tr><tr><td>1 – 5</td><td>Lớp xem: Thường, Nhiệt, Luồng gió, Điện, Mạng</td></tr><tr><td>V</td><td>Đổi 3D ↔ mặt bằng 2D</td></tr>
     <tr><td>Space</td><td>Dừng / chạy</td></tr><tr><td>Delete</td><td>Bán thiết bị đang chọn</td></tr><tr><td>Esc</td><td>Về công cụ Chọn / xem</td></tr><tr><td>M</td><td>Bật / tắt âm thanh</td></tr><tr><td>?</td><td>Mở cẩm nang này</td></tr></table>
     <h3>Các lớp xem</h3><p><b>Nhiệt</b>: màu khí trên sàn và nhiệt độ gió vào mỗi rack. <b>Luồng gió</b>: khí lạnh bốc lên từ sàn, khí nóng phả ra sau rack, máy lạnh hút về. <b>Điện</b>: tải từng rack so với PDU (xanh/vàng/đỏ). <b>Mạng</b>: dây nối rack về core; vòng đỏ là rack chưa có mạng.</p>`,
   tabs: () => `<h2>Các tab bên phải</h2>

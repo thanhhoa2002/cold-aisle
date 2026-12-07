@@ -203,6 +203,7 @@ function tick() {
   const T = S.T, N = W * H, air = new Uint8Array(N), roof = new Uint8Array(N);
   for (let i = 0; i < N; i++) { air[i] = isAir(i) ? 1 : 0; roof[i] = S.tiles[i].roof ? 1 : 0; }
   const env = Tout * 0.4 + 14, T2 = new Float64Array(N);
+  for (let i = 0; i < N; i++) if (air[i] && T[i] < 5) T[i] = env; // ô vừa được giải phóng (bán/dời thiết bị)
   for (let s = 0; s < SUB; s++) {
     for (const a of ra) { if (!a.kw) continue; const g = a.B >= 0 ? a.B : a.F; if (g >= 0) T[g] += a.kw * HK; }
     for (const p of perfs) T[p.i] += (S.Ts - T[p.i]) * p.m;
@@ -383,6 +384,36 @@ function sellAt(i) {
   if (t.ret) { t.ret = 0; S.money += B.ret.$ * 0.5; return null; }
   if (t.f != 'solid') { S.money += B[t.f].$ * 0.5; t.f = 'solid'; return null; }
   return 'skip';
+}
+/* dời đồ: nhấc thứ ở ô i lên ({from, kind, key, dir}) rồi đặt sang ô khác, miễn phí */
+function carryAt(i) {
+  const t = S.tiles[i]; if (!inU(tx(i), ty(i))) return null;
+  if (t.o) return { from: i, kind: 'o', key: t.o.k, dir: t.o.dir };
+  if (t.roof) return { from: i, kind: 'roof', key: 'roof' };
+  if (t.ret) return { from: i, kind: 'ret', key: 'ret' };
+  if (t.f != 'solid') return { from: i, kind: 'floor', key: t.f };
+  return null;
+}
+function moveTo(c, to) {
+  if (!inU(tx(to), ty(to))) return 'Ô này chưa thuê — mở rộng mặt bằng ở tab Hạ tầng';
+  const a = S.tiles[c.from], b = S.tiles[to];
+  if (c.kind == 'o') {
+    if (!a.o) return 'Thiết bị không còn ở chỗ cũ';
+    if (to == c.from) { if (c.dir != null) a.o.dir = c.dir; return null; }
+    if (b.o) return 'Ô đích đã có thiết bị';
+    if (b.f != 'solid') return 'Ô đích có tấm sàn đục lỗ/lưới — dời tấm sàn đi trước';
+    if (b.roof || b.ret) return 'Ô đích có mái che hoặc cửa hồi trần — dời chúng đi trước';
+    b.o = a.o; a.o = null; if (c.dir != null) b.o.dir = c.dir;
+    S.T[c.from] = S.T[to] > 5 ? S.T[to] : 24; return null;
+  }
+  if (to == c.from) return null;
+  if (solidAt(to)) return 'Chỉ đặt được trên ô trống';
+  if (c.kind == 'floor') {
+    if (a.f != c.key || solidAt(c.from)) return 'Tấm sàn không còn ở chỗ cũ';
+    if (b.f != 'solid') return 'Ô đích đã có tấm sàn'; b.f = a.f; a.f = 'solid'; return null;
+  }
+  if (!a[c.kind]) return 'Không còn ở chỗ cũ';
+  if (b[c.kind]) return `Ô đích đã có ${B[c.kind].n.toLowerCase()}`; b[c.kind] = 1; a[c.kind] = 0; return null;
 }
 function rotate(i) { const o = S.tiles[i].o; if (o && B[o.k].dir) o.dir = (o.dir + 1) % 4; }
 function addServer(i, did) {

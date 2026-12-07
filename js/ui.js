@@ -2,7 +2,7 @@
 {
 const KEY = 'coldaisle-v2', TICK_MS = 500;
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const V = { mode: 'normal', hov: null, tool: 'inspect', dir: 2, sel: -1, view: '3d', hint: -1 };
+const V = { mode: 'normal', hov: null, tool: 'inspect', dir: 2, sel: -1, view: '3d', hint: -1, carry: null };
 let pdown = false, addSel = 0, speed = 1, tab = 'sel', acc = 0, last = 0, drag = false, lastCell = -1, dz = null, dzEdit = 0, uiT = 0, dirty = true;
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 const kw = v => (v || 0).toFixed(1) + ' kW', pct = v => Math.round(v * 100) + '%';
@@ -47,13 +47,14 @@ function renderTop() {
 }
 
 /* ---------- bảng xây ---------- */
-const GROUPS = [['Công cụ', ['inspect', 'sell']], ['IT', ['rack', 'core']], ['Làm mát', ['crac', 'crah', 'inrow']], ['Luồng gió', ['perf', 'grate', 'ret', 'roof', 'door', 'wall']]];
-const TOOLD = { inspect: ['Chọn / xem', 'Bấm ô để xem chi tiết, lắp server'], sell: ['Bán / tháo', 'Hoàn 50% giá thiết bị'] };
+const GROUPS = [['Công cụ', ['inspect', 'move', 'sell']], ['IT', ['rack', 'core']], ['Làm mát', ['crac', 'crah', 'inrow']], ['Luồng gió', ['perf', 'grate', 'ret', 'roof', 'door', 'wall']]];
+const TOOLD = { inspect: ['Chọn / xem', 'Bấm ô để xem chi tiết, lắp server'], move: ['Di chuyển', 'Nhấc vật lên rồi bấm ô mới — miễn phí, rack giữ nguyên server'], sell: ['Bán / tháo', 'Hoàn 50% giá thiết bị'] };
 function renderPal() {
   $('#pal').innerHTML = GROUPS.map(([g, ks]) => `<h3>${g}</h3>` + ks.map(k => {
     const b = B[k], lock = b && S.rep < (b.rep || 0);
     return `<button class="tool${V.tool == k ? ' on' : ''}" data-tool="${k}" ${lock ? 'disabled' : ''}>${b ? b.n : TOOLD[k][0]}${b ? `<em>${fmt(b.$)}</em>` : ''}<span>${lock ? `Cần uy tín ${b.rep}` : b ? b.d : TOOLD[k][1]}</span></button>`;
   }).join('')).join('');
+  if (V.tool == 'move') { const c = V.carry, b = c && B[c.key]; $('#dirHint').innerHTML = c ? `Đang cầm <b>${b.n}</b> — bấm ô mới để đặt${c.dir != null ? `, hướng <b>${DIRN[c.dir]}</b> (R để xoay)` : ''}; Esc để huỷ` : 'Bấm vào vật muốn dời để nhấc lên'; return; }
   $('#dirHint').innerHTML = B[V.tool] && B[V.tool].dir ? `Hướng mặt trước: <b>${DIRN[V.dir]}</b> — phím R để xoay` : 'Chuột phải kéo để xoay camera, cuộn để zoom, chuột giữa để kéo';
 }
 
@@ -92,7 +93,7 @@ function panelSel() {
       ['Đã dùng', `${used}/42U`], ['Uplink', `${(o.bwCap || 0).toFixed(0)} Gbps`]])}
       ${(o.peak || 0) > pdu.kw ? '<p class="warnt">Công suất đỉnh vượt PDU: khi tải cao cầu dao sẽ nhảy.</p>' : ''}
       ${!o.blank && used < 42 && used > 0 ? `<p class="warnt">${42 - used}U trống không che: khí nóng phía sau lọt ngược ra trước.</p>` : ''}
-      <div class="act"><button data-a="rot">Xoay</button>${o.trip ? '<button class="pri" data-a="reset">Bật lại cầu dao</button>' : ''}${o.blank ? '' : `<button data-a="blank">Lắp tấm che ${fmt(BLANK$)}</button>`}<button class="bad" data-a="sell">Bán rack</button></div></div>
+      <div class="act"><button data-a="rot">Xoay</button><button data-a="grab">Di chuyển</button>${o.trip ? '<button class="pri" data-a="reset">Bật lại cầu dao</button>' : ''}${o.blank ? '' : `<button data-a="blank">Lắp tấm che ${fmt(BLANK$)}</button>`}<button class="bad" data-a="sell">Bán rack</button></div></div>
       ${o.colo ? `<div class="card"><h3>Colocation</h3><p class="mu">Khách tự lắp máy, bạn lo điện, mát (≤27°C) và an ninh.</p><div class="act"><button class="bad" data-a="uncolo">Thu hồi rack</button></div></div>` : `
       <div class="card"><h3>Thiết bị rack</h3><div class="grid2">
         <label>PDU<select data-a="pdu">${Object.entries(PDU).map(([k, p]) => `<option value="${k}" ${o.pdu == k ? 'selected' : ''} ${S.rep < (p.rep || 0) ? 'disabled' : ''}>${p.n} · ${fmt(p.$)}</option>`).join('')}</select></label>
@@ -111,10 +112,10 @@ function panelSel() {
       ['Công suất lạnh hiện có', `${(o.capNow || 0).toFixed(1)} / ${b.cap} kW`],
       ['Lưu lượng gió', Math.round(b.cfm * S.ops.fan / 100) + ' CFM'], ['Điện quạt', (b.fan * (S.ops.fan / 100) ** 3).toFixed(2) + ' kW']])}
       <p class="mu">${b.d}. Khí hồi càng nóng (lối nóng được cách ly tốt) thì máy lạnh càng khoẻ.</p>
-      <div class="act"><button data-a="rot">Xoay</button><button class="bad" data-a="sell">Bán ${fmt(b.$ * 0.5)}</button></div></div>`;
+      <div class="act"><button data-a="rot">Xoay</button><button data-a="grab">Di chuyển</button><button class="bad" data-a="sell">Bán ${fmt(b.$ * 0.5)}</button></div></div>`;
   }
-  if (o.k == 'core') return `<div class="card"><h2>Core router ${pos(i)}</h2>${rowsHTML([['Trạng thái', o.br ? 'Hỏng' : 'Đang chạy', o.br ? 'badt' : 'good'], ['Cổng đã dùng', `${o.used || 0}/${B.core.ports}`], ['Tầm cáp', B.core.range + ' ô']])}<div class="act"><button class="bad" data-a="sell">Bán</button></div></div>`;
-  return `<div class="card"><h2>${b.n} ${pos(i)}</h2><p class="mu">${b.d || ''}</p><div class="act"><button class="bad" data-a="sell">Bán</button></div></div>`;
+  if (o.k == 'core') return `<div class="card"><h2>Core router ${pos(i)}</h2>${rowsHTML([['Trạng thái', o.br ? 'Hỏng' : 'Đang chạy', o.br ? 'badt' : 'good'], ['Cổng đã dùng', `${o.used || 0}/${B.core.ports}`], ['Tầm cáp', B.core.range + ' ô']])}<div class="act"><button data-a="grab">Di chuyển</button><button class="bad" data-a="sell">Bán</button></div></div>`;
+  return `<div class="card"><h2>${b.n} ${pos(i)}</h2><p class="mu">${b.d || ''}</p><div class="act"><button data-a="grab">Di chuyển</button><button class="bad" data-a="sell">Bán</button></div></div>`;
 }
 
 /* ---------- tab Server (thiết kế máy) ---------- */
@@ -242,6 +243,11 @@ function act(x, y) {
   if (x < 0 || y < 0 || x >= W || y >= H) return;
   const i = ti(x, y);
   if (V.tool == 'inspect') { V.sel = inU(x, y) ? i : -1; tab = 'sel'; renderPanel(true); return; }
+  if (V.tool == 'move') {
+    if (!V.carry) { const c = carryAt(i); if (!c) { toast('Ô này không có gì để dời'); return; } V.carry = c; V.sel = i; sfx('click'); renderPal(); renderPanel(true); return; }
+    const e = moveTo(V.carry, i); if (e) { toast(e); return; }
+    V.sel = V.carry.kind == 'o' ? i : -1; V.carry = null; sfx('build'); renderPal(); refresh(true); return;
+  }
   if (V.tool == 'sell') { const e = sellAt(i); if (e) { if (!drag || lastCell < 0) toast(e); } else { sfx('sell'); if (V.sel == i) V.sel = -1; refresh(true); } return; }
   const e = build(V.tool, x, y, V.dir);
   if (e) { if (e != 'skip' && lastCell < 0) toast(e); return; }
@@ -253,7 +259,7 @@ function bindView(el) {
   el.addEventListener('pointerdown', e => { if (e.button != 0) return; const p = pickAt(e); if (!p) return; drag = true; lastCell = -1; act(p.x, p.y); lastCell = ti(p.x, p.y); });
   el.addEventListener('pointermove', e => {
     const p = pickAt(e); V.hov = p;
-    if (p && drag && V.tool != 'inspect' && p.x >= 0 && p.y >= 0 && p.x < W && p.y < H && ti(p.x, p.y) != lastCell) { lastCell = ti(p.x, p.y); act(p.x, p.y); }
+    if (p && drag && V.tool != 'inspect' && V.tool != 'move' && p.x >= 0 && p.y >= 0 && p.x < W && p.y < H && ti(p.x, p.y) != lastCell) { lastCell = ti(p.x, p.y); act(p.x, p.y); }
     hoverInfo(p);
   });
   el.addEventListener('pointerleave', () => { V.hov = null; });
@@ -274,7 +280,7 @@ function hoverInfo(p) {
 }
 
 /* ---------- nút & phím ---------- */
-$('#pal').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (!b) return; V.tool = b.dataset.tool; renderPal(); });
+$('#pal').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (!b) return; V.tool = b.dataset.tool; V.carry = null; renderPal(); });
 $('#speed').addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (b) { speed = +b.dataset.sp; renderTop(); } });
 $('#modes').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); });
 function setMode(m) { V.mode = m; document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode == m)); }
@@ -287,7 +293,7 @@ function setView(v) {
 $('#v3btn').onclick = () => setView('3d'); $('#v2btn').onclick = () => setView('2d');
 
 const PANEL_ACT = {
-  rot: () => rotate(V.sel), reset: () => resetTrip(V.sel), blank: () => buyBlank(V.sel), sell: () => { const e = sellAt(V.sel); if (!e) V.sel = -1; return e; },
+  rot: () => rotate(V.sel), grab: () => { V.tool = 'move'; V.carry = carryAt(V.sel); renderPal(); }, reset: () => resetTrip(V.sel), blank: () => buyBlank(V.sel), sell: () => { const e = sellAt(V.sel); if (!e) V.sel = -1; return e; },
   add: () => addServer(V.sel, +$('#addD').value), rm: b => removeServer(V.sel, +b.dataset.n), colo: () => assignColo(V.sel, +$('#coloK').value),
   uncolo: () => { S.tiles[V.sel].o.colo = 0; },
   acc: b => accept(+b.dataset.id), dec: b => { S.off = S.off.filter(o => o.id != +b.dataset.id); },
@@ -331,8 +337,8 @@ addEventListener('keydown', e => {
   if (['INPUT', 'SELECT'].includes(e.target.tagName)) return;
   const k = e.key.toLowerCase();
   if (k == ' ') { e.preventDefault(); speed = speed ? 0 : 1; renderTop(); }
-  else if (k == 'r') { if (B[V.tool] && B[V.tool].dir) { V.dir = (V.dir + 1) % 4; renderPal(); } else if (V.sel >= 0) { rotate(V.sel); renderPanel(true); } }
-  else if (k == 'escape') { V.tool = 'inspect'; V.sel = -1; renderPal(); renderPanel(true); }
+  else if (k == 'r') { if (V.carry) { if (V.carry.dir != null) { V.carry.dir = (V.carry.dir + 1) % 4; renderPal(); } } else if (B[V.tool] && B[V.tool].dir) { V.dir = (V.dir + 1) % 4; renderPal(); } else if (V.sel >= 0) { rotate(V.sel); renderPanel(true); } }
+  else if (k == 'escape') { V.carry = null; V.tool = 'inspect'; V.sel = -1; renderPal(); renderPanel(true); }
   else if (k == 'delete' && V.sel >= 0) { toast(PANEL_ACT.sell()); refresh(true); }
   else if (k == 'v') setView(V.view == '3d' ? '2d' : '3d');
   else if (k == 'm') { auSetOn(!AU.on); renderSnd(); }

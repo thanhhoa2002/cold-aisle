@@ -118,14 +118,16 @@ function draw2d(t, V) {
   // ô hướng dẫn tân thủ
   if (V.hint >= 0) { const p = 0.5 + 0.5 * Math.sin(t / 180); c.strokeStyle = `rgba(255,207,90,${0.5 + p * 0.5})`; c.lineWidth = 3; c.setLineDash([6, 4]); c.strokeRect(tx(V.hint) * TS + 2, ty(V.hint) * TS + 2, TS - 4, TS - 4); c.setLineDash([]); arrow(c, tx(V.hint) * TS + TS / 2, ty(V.hint) * TS - 22 - p * 6, tx(V.hint) * TS + TS / 2, ty(V.hint) * TS - 3, '#ffcf5a', 3); }
   // chọn & bóng xây
+  if (V.carry) { c.strokeStyle = '#ffcf5a'; c.setLineDash([4, 3]); c.lineWidth = 2; c.strokeRect(tx(V.carry.from) * TS + 3, ty(V.carry.from) * TS + 3, TS - 6, TS - 6); c.setLineDash([]); }
   if (V.sel >= 0) { c.strokeStyle = '#fff'; c.lineWidth = 2; c.strokeRect(tx(V.sel) * TS + 1, ty(V.sel) * TS + 1, TS - 2, TS - 2); }
   if (V.hov) {
     const { x, y } = V.hov; if (x < 0 || y < 0 || x >= W || y >= H) return;
-    if (B[V.tool]) {
-      const b = B[V.tool], ok = inU(x, y) && S.money >= b.$ && S.rep >= (b.rep || 0);
-      if (b.solid) drawObj(c, { k: V.tool, dir: V.dir, srv: [], pdu: 'p5', on: true }, x, y, t, true);
-      if (b.dir) { const [dx, dy] = DV[V.dir]; arrow(c, x * TS + TS / 2, y * TS + TS / 2, x * TS + TS / 2 + dx * TS * 0.8, y * TS + TS / 2 + dy * TS * 0.8, '#5fc8ff', 2); }
-      if (V.tool == 'core') { c.strokeStyle = 'rgba(255,207,90,.5)'; c.setLineDash([4, 4]); c.beginPath(); const r = B.core.range * TS; c.moveTo(x * TS + TS / 2, y * TS + TS / 2 - r); c.lineTo(x * TS + TS / 2 + r, y * TS + TS / 2); c.lineTo(x * TS + TS / 2, y * TS + TS / 2 + r); c.lineTo(x * TS + TS / 2 - r, y * TS + TS / 2); c.closePath(); c.stroke(); c.setLineDash([]); }
+    const mv = V.tool == 'move' && V.carry, gk = V.tool == 'move' ? (mv ? V.carry.key : null) : V.tool, gd = mv && V.carry.dir != null ? V.carry.dir : V.dir;
+    if (B[gk]) {
+      const b = B[gk], ok = inU(x, y) && (mv || (S.money >= b.$ && S.rep >= (b.rep || 0)));
+      if (b.solid) drawObj(c, mv ? { ...S.tiles[V.carry.from].o, dir: gd } : { k: gk, dir: gd, srv: [], pdu: 'p5', on: true }, x, y, t, true);
+      if (b.dir) { const [dx, dy] = DV[gd]; arrow(c, x * TS + TS / 2, y * TS + TS / 2, x * TS + TS / 2 + dx * TS * 0.8, y * TS + TS / 2 + dy * TS * 0.8, '#5fc8ff', 2); }
+      if (gk == 'core') { c.strokeStyle = 'rgba(255,207,90,.5)'; c.setLineDash([4, 4]); c.beginPath(); const r = B.core.range * TS; c.moveTo(x * TS + TS / 2, y * TS + TS / 2 - r); c.lineTo(x * TS + TS / 2 + r, y * TS + TS / 2); c.lineTo(x * TS + TS / 2, y * TS + TS / 2 + r); c.lineTo(x * TS + TS / 2 - r, y * TS + TS / 2); c.closePath(); c.stroke(); c.setLineDash([]); }
       c.strokeStyle = ok ? 'rgba(95,200,255,.9)' : '#ff4a3a'; c.lineWidth = 2; c.strokeRect(x * TS + 1, y * TS + 1, TS - 2, TS - 2);
     } else { c.strokeStyle = V.tool == 'sell' ? '#ff4a3a' : 'rgba(255,255,255,.55)'; c.lineWidth = 2; c.strokeRect(x * TS + 2, y * TS + 2, TS - 4, TS - 4); }
   }
