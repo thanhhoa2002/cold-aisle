@@ -71,8 +71,8 @@ function tierCalc(L, units) {
   const caps = units.filter(u => !u.o.br).map(u => B[u.o.k].cap * (B[u.o.k].dx || S.fac.chill ? 1 : 0));
   const capT = caps.reduce((a, b) => a + b, 0), capMax = caps.length ? Math.max(...caps) : 0;
   const miss2 = [], miss3 = [], miss4 = [];
-  if (!(S.fac.ups && ups >= it)) miss2.push('UPS đủ gánh toàn bộ tải IT');
-  if (!(S.fac.gen && gen >= fac)) miss2.push('Máy phát đủ gánh toàn trạm');
+  if (!(S.fac.ups && ups >= it)) miss2.push(`UPS gánh được tải IT: cần ≥ ${Math.ceil(it)} kW, đang có ${ups} kW (mỗi module ${UPSM.kw} kW, ${fmt(UPSM.$)})`);
+  if (!(S.fac.gen && gen >= fac)) miss2.push(`Máy phát gánh được cả trạm: cần ≥ ${Math.ceil(fac)} kW, đang có ${gen} kW (mỗi máy ${GEN.kw} kW, ${fmt(GEN.$)})`);
   if (!(S.fac.ups >= 2 && ups - UPSM.kw >= it)) miss3.push('UPS dự phòng N+1');
   if (!(S.fac.gen >= 2 && gen - GEN.kw >= fac)) miss3.push('Máy phát dự phòng N+1');
   if (!(capT - capMax >= L.heatIn)) miss3.push('Làm mát dự phòng N+1 (hỏng 1 máy vẫn đủ)');
@@ -342,7 +342,7 @@ function finish(k, cancelled) {
 
 function genOffer(pool) {
   const Pl = pool || S.live.pool || { cpu: 0, ram: 0, tb: 0, gpu: 0, bw: 0 };
-  const types = Object.keys(CT).filter(k => S.rep >= (CT[k].rep || 0)), ty = pick(types), c = CT[ty];
+  const types = Object.keys(CT).filter(k => S.rep >= (CT[k].rep || 0) && (CT[k].tier || 1) <= (S.live.tier || 1) + 1), ty = pick(types), c = CT[ty];
   const g = (0.25 + Math.random() * 0.5) * (1 + S.rep / 60);
   const req = { cpu: 0, ram: 0, tb: 0, gpu: 0, bw: 0 }; let kw = 0, racks = 0;
   const r1 = v => Math.round(v * 10) / 10;

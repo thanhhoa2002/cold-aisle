@@ -146,15 +146,22 @@ function panelSrv() {
 
 /* ---------- tab Khách hàng ---------- */
 function needTxt(k) { if (k.type == 'colo') return `${k.racks} rack × ${k.kw} kW`; return Object.entries(k.req).filter(([, v]) => v > 0).map(([d, v]) => `${+v.toFixed(1)} ${NEED[d]}`).join(' · '); }
+function tierWhy(need) {
+  const ti2 = S.live.tierInfo || { t: 1, miss: [] }, cur = S.live.tier || 1;
+  const miss = need == cur + 1 ? ti2.miss : [`Lên Tier ${ROMAN[cur + 1]} trước`];
+  return `<div class="warnt" style="font-size:12.5px;margin-top:4px">Khách yêu cầu data center đạt <b>Tier ${ROMAN[need]}</b>, trạm của bạn đang Tier ${ROMAN[cur]}. Còn thiếu:</div>${miss.map(m => `<div class="mu" style="font-size:12.5px">• ${m}</div>`).join('')}`;
+}
 function panelCus() {
   const L = S.live, free = L.left || {};
   const offers = S.off.map(o => {
+    const lowTier = (L.tier || 1) < o.tier;
     const short = o.type != 'colo' && Object.entries(o.req).some(([d, v]) => v > 0 && (free[d] || 0) < v);
     return `<div class="card"><h3>${esc(o.name)} <span class="mu">· ${CT[o.type].n}${o.renew ? ' · gia hạn' : ''}</span></h3>${rowsHTML([
       ['Cần', needTxt(o)], ['SLA · Tier tối thiểu', `${o.sla}% · Tier ${ROMAN[o.tier]}`, (L.tier || 1) < o.tier ? 'badt' : ''],
       ['Trả', `${fmt(o.rate)}/giờ · ${o.days} ngày`, 'good'], ['Tổng giá trị', fmt(o.rate * o.days * 24)], ['Lời mời hết hạn sau', Math.ceil(o.exp / TPH) + ' giờ']])}
       ${short ? '<div class="warnt" style="font-size:12.5px">Tài nguyên trống hiện chưa đủ — cần lắp thêm máy trước khi nhận, nếu không sẽ trượt SLA.</div>' : ''}
-      <div class="act"><button class="pri" data-a="acc" data-id="${o.id}" ${(L.tier || 1) < o.tier ? 'disabled' : ''}>Nhận</button><button data-a="dec" data-id="${o.id}">Từ chối</button></div></div>`;
+      ${lowTier ? tierWhy(o.tier) : ''}${o.type == 'colo' && !lowTier ? `<div class="mu" style="font-size:12.5px">Sau khi nhận: chọn ${o.racks} rack trống (không server, không switch) và bấm "Giao rack" ở tab Chi tiết.</div>` : ''}
+      <div class="act">${lowTier ? `<button class="pri" data-a="goFac">Mở tab Hạ tầng</button>` : `<button class="pri" data-a="acc" data-id="${o.id}">Nhận</button>`}<button data-a="dec" data-id="${o.id}">Từ chối</button></div></div>`;
   }).join('') || '<div class="empty">Chưa có khách mới. Uy tín càng cao, khách đến càng nhiều.</div>';
   const cons = S.con.map(k => {
     const av = k.n ? k.up / k.n * 100 : 100, left = Math.max(0, k.end - S.t) / TPH / 24, colos = S.tiles.filter(t => t.o && t.o.colo == k.id).length;
@@ -296,7 +303,7 @@ const PANEL_ACT = {
   rot: () => rotate(V.sel), grab: () => { V.tool = 'move'; V.carry = carryAt(V.sel); renderPal(); }, reset: () => resetTrip(V.sel), blank: () => buyBlank(V.sel), sell: () => { const e = sellAt(V.sel); if (!e) V.sel = -1; return e; },
   add: () => addServer(V.sel, +$('#addD').value), rm: b => removeServer(V.sel, +b.dataset.n), colo: () => assignColo(V.sel, +$('#coloK').value),
   uncolo: () => { S.tiles[V.sel].o.colo = 0; },
-  acc: b => accept(+b.dataset.id), dec: b => { S.off = S.off.filter(o => o.id != +b.dataset.id); },
+  acc: b => accept(+b.dataset.id), goFac: () => { tab = 'fac'; }, dec: b => { S.off = S.off.filter(o => o.id != +b.dataset.id); },
   cancel: b => { const k = S.con.find(c => c.id == +b.dataset.id); modal(`<h2>Huỷ hợp đồng ${esc(k.name)}?</h2><p>Phải bồi thường 15% giá trị phần còn lại và mất uy tín.</p>`, [['Giữ lại', '', () => { }], ['Huỷ hợp đồng', 'bad', () => { finish(k, true); refresh(true); }]]); },
   eco: () => { S.ops.eco = !S.ops.eco; },
   util: () => { const n = UTIL[S.fac.util + 1]; const e = pay(n.$); if (!e) { S.fac.util++; log(`Nâng đường điện lên ${n.kw} kW`, 'good'); } return e; },
